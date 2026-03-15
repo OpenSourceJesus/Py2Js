@@ -76,6 +76,7 @@ class Py2JsVisitor(ast.NodeVisitor):
 		self._in_function: Optional[str] = None
 		self._scope_stack: list[set[str]] = [set()]
 		self._class_names: set[str] = set()
+		self._global_names_stack: list[set[str]] = []
 
 	def _indent(self) -> str:
 		return self.indent_str * self.indent_level
@@ -242,7 +243,7 @@ class Py2JsVisitor(ast.NodeVisitor):
 				return self._range_call(node)
 			if name == "len":
 				if node.args:
-					return f"{self._visit_expr(node.args[0])}.length"
+					return f"__len({self._visit_expr(node.args[0])})"
 				return "0"
 			if name == "int":
 				if node.args:
@@ -261,9 +262,15 @@ class Py2JsVisitor(ast.NodeVisitor):
 					return f"Math.abs({self._visit_expr(node.args[0])})"
 				return "NaN"
 			if name == "min":
+				if len(node.args) == 1:
+					arg = self._visit_expr(node.args[0])
+					return f"Math.min(...{arg})"
 				args_js = ", ".join(self._visit_expr(a) for a in node.args)
 				return f"Math.min({args_js})"
 			if name == "max":
+				if len(node.args) == 1:
+					arg = self._visit_expr(node.args[0])
+					return f"Math.max(...{arg})"
 				args_js = ", ".join(self._visit_expr(a) for a in node.args)
 				return f"Math.max({args_js})"
 			if name == "sum":
@@ -280,6 +287,10 @@ class Py2JsVisitor(ast.NodeVisitor):
 				return "{}"
 			if name == "super":
 				return "super"
+			# Python exception types -> JS Error
+			if name in ("Exception", "ValueError", "TypeError", "RuntimeError", "KeyError", "IndexError", "AssertionError"):
+				args_js = ", ".join(self._visit_expr(a) for a in node.args) if node.args else '""'
+				return f"new Error({args_js})"
 		# Method call or class construction
 		args_parts = [self._visit_expr(a) for a in node.args]
 		for kw in node.keywords:
@@ -327,6 +338,14 @@ class Py2JsVisitor(ast.NodeVisitor):
 				return f"{value}.slice()"
 			return f"{value}.slice({lower}, {upper})"
 		idx = self._visit_expr(node.slice)
+		# Python-style negative index: use .at() so -1 means last element
+		idx_node = node.slice
+		if hasattr(ast, "Index") and isinstance(node.slice, ast.Index):
+			idx_node = node.slice.value
+		if isinstance(idx_node, ast.UnaryOp) and isinstance(idx_node.op, ast.USub):
+			return f"{value}.at(-({self._visit_expr(idx_node.operand)}))"
+		if isinstance(idx_node, ast.Constant) and isinstance(idx_node.value, int) and idx_node.value < 0:
+			return f"{value}.at({idx_node.value})"
 		return f"{value}[{idx}]"
 
 	def _slice(self, node: ast.Slice) -> str:
@@ -447,8 +466,11 @@ class Py2JsVisitor(ast.NodeVisitor):
 		self.indent_level += 1
 		prev = self._in_function
 		self._in_function = node.name
+		global_names = {n for s in node.body if isinstance(s, ast.Global) for n in s.names}
+		self._global_names_stack.append(global_names)
 		for s in node.body:
 			self.visit(s)
+		self._global_names_stack.pop()
 		self.indent_level -= 1
 		self._in_function = prev
 		self._emit_line("}")
@@ -490,8 +512,11 @@ class Py2JsVisitor(ast.NodeVisitor):
 		args_js = ", ".join(args)
 		self._emit_line(f"{class_name}.prototype.{node.name} = function({args_js}) {{")
 		self.indent_level += 1
+		global_names = {n for s in node.body if isinstance(s, ast.Global) for n in s.names}
+		self._global_names_stack.append(global_names)
 		for s in node.body:
 			self.visit(s)
+		self._global_names_stack.pop()
 		self.indent_level -= 1
 		self._emit_line("};")
 
@@ -506,14 +531,22 @@ class Py2JsVisitor(ast.NodeVisitor):
 			self._assign_target(target, self._expr(node.value))
 
 	def _assign_target(self, target: ast.expr, value_js: str) -> None:
+		def _is_global(name: str) -> bool:
+			return bool(self._global_names_stack and name in self._global_names_stack[-1])
 		if isinstance(target, ast.Name):
-			self._emit_line(f"var {target.id} = {value_js};")
+			if _is_global(target.id):
+				self._emit_line(f"{target.id} = {value_js};")
+			else:
+				self._emit_line(f"var {target.id} = {value_js};")
 		elif isinstance(target, ast.Tuple) or isinstance(target, ast.List):
 			elts = target.elts
 			self._emit_line(f"var _tmp = {value_js};")
 			for i, e in enumerate(elts):
 				if isinstance(e, ast.Name):
-					self._emit_line(f"var {e.id} = _tmp[{i}];")
+					if _is_global(e.id):
+						self._emit_line(f"{e.id} = _tmp[{i}];")
+					else:
+						self._emit_line(f"var {e.id} = _tmp[{i}];")
 				else:
 					self._assign_target(e, f"_tmp[{i}]")
 		elif isinstance(target, ast.Subscript):
@@ -691,9 +724,14 @@ class Py2JsVisitor(ast.NodeVisitor):
 
 
 def _runtime_js() -> str:
-	"""Minimal runtime: __range and __name__ for Python-style scripts."""
+	"""Minimal runtime: __range, __len, __name__ for Python-style scripts."""
 	return """
 var __name__ = (typeof module !== "undefined" && module && typeof require === "function" && require.main === module) ? "__main__" : undefined;
+function __len(x) {
+  if (x == null) return 0;
+  if (typeof x.length === "number") return x.length;
+  return Object.keys(x).length;
+}
 function __range(start, stop, step) {
   if (stop === undefined) { stop = start; start = 0; }
   step = step === undefined ? 1 : step;

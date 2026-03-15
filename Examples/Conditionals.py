@@ -1,6 +1,6 @@
 '''Conditional expressions and nested if.'''
 
-def main():
+def main ():
 	x = 10
 	y = 20
 	bigger = x if x > y else y
@@ -24,4 +24,4 @@ def main():
 		print('falsy')
 
 if __name__ == '__main__':
-	main()
+	main ()

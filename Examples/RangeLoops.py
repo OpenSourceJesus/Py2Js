@@ -1,6 +1,6 @@
 '''Range and loops.'''
 
-def main():
+def main ():
 	for i in range(5):
 		print(i)
 
@@ -16,4 +16,4 @@ def main():
 	print('sum 0..9:', total)
 
 if __name__ == '__main__':
-	main()
+	main ()

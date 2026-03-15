@@ -1,6 +1,6 @@
 '''Built-in functions: len, int, float, str, min, max, sum, abs.'''
 
-def main():
+def main ():
 	arr = [3, 1, 4, 1, 5]
 	print(len(arr))
 	print(min(arr), max(arr))
@@ -17,4 +17,4 @@ def main():
 	print(len(text))
 
 if __name__ == '__main__':
-	main()
+	main ()

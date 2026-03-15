@@ -1,6 +1,6 @@
 '''Arithmetic and comparisons.'''
 
-def main():
+def main ():
 	a = 10
 	b = 3
 	print(a + b, a - b, a * b, a / b)
@@ -15,4 +15,4 @@ def main():
 	print(x)
 
 if __name__ == '__main__':
-	main()
+	main ()

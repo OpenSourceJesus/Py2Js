@@ -1,16 +1,16 @@
 '''Simple stack implemented with a class.'''
 
 class Stack:
-	def __init__(self):
+	def __init__ (self):
 		self.items = []
 
-	def push(self, x):
+	def push (self, x):
 		self.items.append(x)
 
-	def pop(self):
+	def pop (self):
 		return self.items.pop()
 
-	def size(self):
+	def size (self):
 		return len(self.items)
 
 def main():
@@ -24,4 +24,4 @@ def main():
 	print(s.pop())
 
 if __name__ == '__main__':
-	main()
+	main ()

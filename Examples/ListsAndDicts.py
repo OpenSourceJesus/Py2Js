@@ -1,6 +1,6 @@
 '''Lists and dicts: literals, indexing, methods.'''
 
-def main():
+def main ():
 	nums = [1, 2, 3, 4, 5]
 	print(nums[0], nums[-1])
 	print(len(nums))
@@ -23,4 +23,4 @@ def main():
 	print(len(empty_list), len(empty_dict))
 
 if __name__ == '__main__':
-	main()
+	main ()

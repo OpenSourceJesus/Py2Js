@@ -1,9 +1,9 @@
 '''Nested function calls and expressions.'''
 
-def f(x):
+def f (x):
 	return x + 1
 
-def g(x, y):
+def g (x, y):
 	return x * y
 
 def main():
@@ -15,4 +15,4 @@ def main():
 	print(max(1, 2, 3))
 
 if __name__ == '__main__':
-	main()
+	main ()

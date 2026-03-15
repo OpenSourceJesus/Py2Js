@@ -1,6 +1,6 @@
 '''String operations and concatenation.'''
 
-def main():
+def main ():
 	a = 'hello'
 	b = 'world'
 	print(a + ' ' + b)
@@ -15,4 +15,4 @@ def main():
 	print(len(empty))
 
 if __name__ == '__main__':
-	main()
+	main ()

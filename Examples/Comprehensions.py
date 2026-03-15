@@ -1,6 +1,6 @@
 '''List and dict comprehensions.'''
 
-def main():
+def main ():
 	squares = [x * x for x in range(5)]
 	print(squares)
 
@@ -17,4 +17,4 @@ def main():
 	print(matrix)
 
 if __name__ == '__main__':
-	main()
+	main ()

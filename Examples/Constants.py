@@ -1,6 +1,6 @@
 '''Literals: numbers, strings, True/False/None.'''
 
-def main():
+def main ():
 	a = 42
 	b = 3.14
 	c = True
@@ -17,4 +17,4 @@ def main():
 	print(empty, also_empty)
 
 if __name__ == '__main__':
-	main()
+	main ()

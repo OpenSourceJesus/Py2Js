@@ -1,6 +1,6 @@
 '''List slicing (Python style).'''
 
-def main():
+def main ():
 	arr = [0, 1, 2, 3, 4]
 	print(arr[1:4])
 	print(arr[:3])
@@ -8,4 +8,4 @@ def main():
 	print(arr[:])
 
 if __name__ == '__main__':
-	main()
+	main ()

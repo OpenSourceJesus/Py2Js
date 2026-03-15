@@ -1,11 +1,11 @@
 '''Try/except and raise.'''
 
-def risky(x):
+def risky (x):
 	if x < 0:
 		raise Exception('negative')
 	return x * 2
 
-def main():
+def main ():
 	try:
 		print(risky(5))
 		print(risky(-1))
@@ -20,4 +20,4 @@ def main():
 		print('done')
 
 if __name__ == '__main__':
-	main()
+	main ()
