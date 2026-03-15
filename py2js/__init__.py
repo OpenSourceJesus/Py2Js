@@ -6,7 +6,7 @@ Inspired by PythonJS (https://pythonjs.blogspot.com/) and Rusthon
 fast JavaScript using Python's AST.
 '''
 
-from py2js.transpiler import transpile
+from py2js.Transpiler import transpile
 
 __version__ = '0.1.0'
 __all__ = ['transpile']

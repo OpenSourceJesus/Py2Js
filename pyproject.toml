@@ -33,3 +33,7 @@ dev = ["pytest>=7"]
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["py2js*"]
+
+[tool.pytest.ini_options]
+testpaths = ["Tests"]
+python_files = ["test_*.py", "*_test.py", "Test*.py"]

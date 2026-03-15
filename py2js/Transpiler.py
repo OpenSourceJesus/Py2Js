@@ -14,20 +14,26 @@ from typing import Any, Optional
 def _get_constant_value(node: ast.expr) -> Any:
 	if isinstance(node, ast.Constant):
 		return node.value
-	if isinstance(node, ast.Num):
+	# Python < 3.8
+	_cls = getattr(ast, "Num", None)
+	if _cls is not None and isinstance(node, _cls):
 		return node.n
-	if isinstance(node, ast.Str):
+	_cls = getattr(ast, "Str", None)
+	if _cls is not None and isinstance(node, _cls):
 		return node.s
-	if isinstance(node, ast.NameConstant):
+	_cls = getattr(ast, "NameConstant", None)
+	if _cls is not None and isinstance(node, _cls):
 		return node.value
 	raise ValueError(f"Not a constant: {type(node)}")
 
 
 def _is_constant(node: ast.expr) -> bool:
-	return isinstance(
-		node,
-		(ast.Constant, getattr(ast, "Num", ()), getattr(ast, "Str", ()), getattr(ast, "NameConstant", ())),
-	)
+	types = (ast.Constant,)
+	for name in ("Num", "Str", "NameConstant"):
+		cls = getattr(ast, name, None)
+		if cls is not None:
+			types = types + (cls,)
+	return isinstance(node, types)
 
 
 class Py2JsVisitor(ast.NodeVisitor):
@@ -301,21 +307,23 @@ class Py2JsVisitor(ast.NodeVisitor):
 	def _attribute(self, node: ast.Attribute) -> str:
 		value = self._visit_expr(node.value)
 		attr = node.attr
-		# Python str/list methods -> JS equivalents
+		# Python list/dict methods -> JS equivalents
 		if value == "this" and attr == "__init__":
 			return "this.__init__"
+		if attr == "append":
+			return f"{value}.push"
 		return f"{value}.{attr}"
 
 	def _subscript(self, node: ast.Subscript) -> str:
 		value = self._visit_expr(node.value)
 		if isinstance(node.slice, ast.Slice):
 			sl = node.slice
-			lower = self._visit_expr(sl.lower) if sl.lower is not None else ""
-			upper = self._visit_expr(sl.upper) if sl.upper is not None else ""
+			lower = self._visit_expr(sl.lower) if sl.lower is not None else "undefined"
+			upper = self._visit_expr(sl.upper) if sl.upper is not None else "undefined"
 			step = self._visit_expr(sl.step) if sl.step is not None else ""
-			if step:
+			if step and step != "undefined":
 				return f"{value}.slice({lower}, {upper}).filter((_, i) => i % {step} === 0)"
-			if lower == "" and upper == "":
+			if lower == "undefined" and upper == "undefined":
 				return f"{value}.slice()"
 			return f"{value}.slice({lower}, {upper})"
 		idx = self._visit_expr(node.slice)
@@ -338,7 +346,7 @@ class Py2JsVisitor(ast.NodeVisitor):
 				parts.append("..." + self._visit_expr(v))
 			else:
 				key_js = self._visit_expr(k)
-				if isinstance(k, ast.Str) or (hasattr(ast, "Constant") and isinstance(k, ast.Constant) and isinstance(getattr(k, "value", None), str)):
+				if _is_constant(k) and isinstance(_get_constant_value(k), str):
 					key_val = _get_constant_value(k) if _is_constant(k) else None
 					if key_val is not None and re.match(r"^[a-zA-Z_$][a-zA-Z0-9_$]*$", str(key_val)):
 						parts.append(f"{key_val}: {self._visit_expr(v)}")
@@ -657,12 +665,15 @@ class Py2JsVisitor(ast.NodeVisitor):
 			self.indent_level -= 1
 			self._emit_line("}")
 		if node.finalbody:
-			self._emit_line("} finally {")
+			if not node.handlers:
+				self._emit_line("} finally {")
+			else:
+				self._emit_line("finally {")
 			self.indent_level += 1
 			for s in node.finalbody:
 				self.visit(s)
 			self.indent_level -= 1
-		self._emit_line("}")
+			self._emit_line("}")
 
 	def visit_Raise(self, node: ast.Raise) -> None:
 		if node.exc is not None:
